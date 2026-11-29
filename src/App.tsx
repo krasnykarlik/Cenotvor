@@ -136,6 +136,44 @@ interface Offer {
   };
 }
 
+const priceDigits = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+const priceDisplay = new Intl.NumberFormat('cs-CZ', priceDigits);
+const priceDecimal = new Intl.NumberFormat('en-US', { ...priceDigits, useGrouping: false });
+const roundPrice = (value: number) => Number(priceDecimal.format(value));
+const materialLinePrice = (item: OfferItem) =>
+  roundPrice((Number(item.quantity) || 0) * roundPrice(Number(item.pricePerUnit) || 0));
+
+const itemAmount = (item: OfferItem, totalMaterialWeight: number, totalMaterialPrice: number): number => {
+  const q = Number(item.quantity) || 0;
+  const p = roundPrice(Number(item.pricePerUnit) || 0);
+  switch (item.category) {
+    case 'MATERIAL':
+    case 'OTHER':
+    case 'LAKOVANI_MOKRE':
+    case 'LAKOVANI_PRASKOVE':
+    case 'ZINEK_GALVANICKY':
+      return q * p;
+
+    case 'TAHOKOV':
+      return p; // Cena tahokovu se nenásobí množstvím
+
+    case 'ZINEK_ZAROVY':
+      return totalMaterialWeight * p;
+
+    case 'MONTAZ':
+      return (Number(item.persons) || 1) * (Number(item.hours) || 0) * p;
+
+    case 'DOPRAVA':
+      return (Number(item.km) || 0) * p;
+
+    case 'PRACE':
+      return (totalMaterialPrice * (Number(item.coefficient) || 1)) - totalMaterialPrice;
+
+    default:
+      return q * p;
+  }
+};
+
 // Helper to calculate total for any offer (used in history lists)
 const calculateTotal = (offerItems: any[]) => {
   if (!offerItems || offerItems.length === 0) return 0;
@@ -148,33 +186,11 @@ const calculateTotal = (offerItems: any[]) => {
   }, 0);
   
   // TAHOKOV se NEPOČÍTÁ do ceny materiálu pro výpočet koeficientu práce
-  const matPrice = offerItems.filter(i => i.category === 'MATERIAL').reduce((sum, i) => sum + (Number(i.quantity || 0) * Number(i.pricePerUnit || 0)), 0);
+  const matPrice = offerItems.filter(i => i.category === 'MATERIAL')
+    .reduce((sum, item) => sum + materialLinePrice(item), 0);
 
-  return offerItems.reduce((sum, item) => {
-    const qty = Number(item.quantity) || 0;
-    const price = Number(item.pricePerUnit) || 0;
-    
-    switch (item.category) {
-      case 'MATERIAL':
-      case 'OTHER':
-      case 'LAKOVANI_MOKRE':
-      case 'LAKOVANI_PRASKOVE':
-      case 'ZINEK_GALVANICKY':
-        return sum + (qty * price);
-      case 'TAHOKOV':
-        return sum + price; // Tady je "price" rovnou finální celková částka, nenásobíme množstvím
-      case 'ZINEK_ZAROVY':
-        return sum + (matWeight * price);
-      case 'MONTAZ':
-        return sum + ((Number(item.persons) || 1) * (Number(item.hours) || 0) * price);
-      case 'DOPRAVA':
-        return sum + ((Number(item.km) || 0) * price);
-      case 'PRACE':
-        return sum + ((matPrice * (Number(item.coefficient) || 1)) - matPrice);
-      default:
-        return sum + (qty * price);
-    }
-  }, 0);
+  return roundPrice(offerItems.reduce((sum, item) =>
+    sum + roundPrice(itemAmount(item, matWeight, matPrice)), 0));
 };
 
 // Clean Template for new offers
@@ -270,11 +286,14 @@ type DecimalInputProps = Omit<React.ComponentProps<'input'>, 'type' | 'inputMode
   value: number | undefined;
   onValueChange: (value: number) => void;
   commitOnBlur?: boolean;
+  money?: boolean;
 };
 
-function DecimalInput({ value, onValueChange, commitOnBlur = false, ...props }: DecimalInputProps) {
+function DecimalInput({ value, onValueChange, commitOnBlur = false, money = false, ...props }: DecimalInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
-  const displayValue = value === undefined ? '' : String(value).replace('.', ',');
+  const displayValue = value === undefined ? '' : money
+    ? priceDecimal.format(value).replace('.', ',')
+    : String(value).replace('.', ',');
 
   const updateValue = (text: string) => {
     const number = Number(text.replace(',', '.'));
@@ -295,7 +314,8 @@ function DecimalInput({ value, onValueChange, commitOnBlur = false, ...props }: 
       }}
       onChange={(event) => {
         const text = event.currentTarget.value;
-        if (!/^-?\d*(?:[,.]\d{0,3})?$/.test(text)) return;
+        const pattern = money ? /^-?\d*(?:[,.]\d{0,2})?$/ : /^-?\d*(?:[,.]\d{0,3})?$/;
+        if (!pattern.test(text)) return;
 
         setDraft(text);
         if (!commitOnBlur) updateValue(text);
@@ -689,46 +709,18 @@ export default function App() {
   const totalMaterialPrice = useMemo(() => {
     return offer.items
       .filter(i => i.category === 'MATERIAL')
-      .reduce((sum, i) => sum + ((Number(i.quantity) || 0) * (Number(i.pricePerUnit) || 0)), 0);
+      .reduce((sum, item) => sum + materialLinePrice(item), 0);
   }, [offer.items]);
 
-  const getItemTotal = (item: OfferItem): number => {
-    const q = Number(item.quantity) || 0;
-    const p = Number(item.pricePerUnit) || 0;
-    switch (item.category) {
-      case 'MATERIAL':
-      case 'OTHER':
-      case 'LAKOVANI_MOKRE':
-      case 'LAKOVANI_PRASKOVE':
-      case 'ZINEK_GALVANICKY':
-        return q * p;
-      
-      case 'TAHOKOV':
-        return p; // Cena tahokovu se nenásobí množstvím
-      
-      case 'ZINEK_ZAROVY':
-        return totalMaterialWeight * p;
-      
-      case 'MONTAZ':
-        return (Number(item.persons) || 1) * (Number(item.hours) || 0) * p;
-      
-      case 'DOPRAVA':
-        return (Number(item.km) || 0) * p;
-      
-      case 'PRACE':
-        return (totalMaterialPrice * (Number(item.coefficient) || 1)) - totalMaterialPrice;
-      
-      default:
-        return q * p;
-    }
-  };
+  const getItemTotal = (item: OfferItem) =>
+    roundPrice(itemAmount(item, totalMaterialWeight, totalMaterialPrice));
 
   const subtotal = useMemo(() => {
-    return offer.items.reduce((sum, item) => sum + getItemTotal(item), 0);
+    return roundPrice(offer.items.reduce((sum, item) => sum + getItemTotal(item), 0));
   }, [offer.items, totalMaterialWeight, totalMaterialPrice]);
 
   const formatPrice = (price: number) => {
-    return price.toLocaleString('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Kč';
+    return priceDisplay.format(price) + ' Kč';
   };
 
   const tax = useMemo(() => {
@@ -1744,7 +1736,7 @@ export default function App() {
                               </td>
                               <td className="px-6 py-4 text-right cursor-pointer" onClick={handleRowClick}>
                                 <span className="text-sm font-bold text-slate-900 tabular-nums">
-                                  {calculateTotal(o.items).toLocaleString('cs-CZ')} Kč
+                                  {priceDisplay.format(calculateTotal(o.items))} Kč
                                 </span>
                               </td>
                               <td className="px-6 py-4 text-right bg-white relative z-10 w-24">
@@ -2080,7 +2072,7 @@ export default function App() {
                                                   updateItem(item.id, { 
                                                     title: p.title, 
                                                     unit: p.unit, 
-                                                    pricePerUnit: p.price, 
+                                                    pricePerUnit: roundPrice(p.price),
                                                     weightPerUnit: p.weight,
                                                     extraInfo: p.rawValues?.[1] || '' 
                                                   });
@@ -2090,7 +2082,7 @@ export default function App() {
                                               >
                                                 <div className="font-bold text-slate-900 mb-0.5 whitespace-normal leading-snug">{p.title}</div>
                                                 <div className="flex items-center gap-2 text-[10px] text-slate-500">
-                                                  <span className="bg-slate-100 px-1.5 py-0.5 rounded font-medium">{p.price} Kč</span>
+                                                  <span className="bg-slate-100 px-1.5 py-0.5 rounded font-medium">{priceDisplay.format(p.price)} Kč</span>
                                                   <span className="text-slate-300">•</span>
                                                   <span>{p.weight} kg/{p.unit}</span>
                                                   {p.rawValues?.[1] && (
@@ -2231,14 +2223,15 @@ export default function App() {
                         <td className="px-4 py-4 text-right">
                           {item.category === 'PRACE' ? (
                             <span className="tabular-nums font-medium text-slate-900">
-                              {getItemTotal(item).toLocaleString()}
+                              {priceDisplay.format(getItemTotal(item))}
                             </span>
                           ) : item.category === 'TAHOKOV' ? (
                             <span className="text-slate-400">—</span>
                           ) : (
                             <DecimalInput
-                              value={item.pricePerUnit || undefined}
-                              placeholder="0"
+                              money
+                              value={item.pricePerUnit}
+                              placeholder="0,00"
                               onValueChange={(value) => updateItem(item.id, { pricePerUnit: value })}
                               className="w-full text-right bg-transparent border-none p-0 focus:ring-0 tabular-nums font-medium"
                             />
@@ -2248,15 +2241,16 @@ export default function App() {
                           {item.category === 'TAHOKOV' ? (
                             <div className="flex items-center justify-end gap-1">
                               <DecimalInput
-                                value={item.pricePerUnit || undefined}
-                                placeholder="0"
+                                money
+                                value={item.pricePerUnit}
+                                placeholder="0,00"
                                 onValueChange={(value) => updateItem(item.id, { pricePerUnit: value })}
                                 className="w-24 text-right bg-transparent border-b border-slate-300 p-0 focus:ring-0 tabular-nums font-bold text-slate-900"
                               />
                               <span>{offer.currency === 'CZK' ? 'Kč' : offer.currency}</span>
                             </div>
                           ) : (
-                            <>{getItemTotal(item).toLocaleString()} {offer.currency === 'CZK' ? 'Kč' : offer.currency}</>
+                            <>{priceDisplay.format(getItemTotal(item))} {offer.currency === 'CZK' ? 'Kč' : offer.currency}</>
                           )}
                         </td>
                         <td className="px-4 py-4 text-right">
@@ -2279,7 +2273,7 @@ export default function App() {
                 <div className="flex justify-between text-lg font-bold text-slate-900 pt-3 border-t border-slate-200">
                   <span>Celkem k úhradě bez DPH:</span>
                   <span className="tabular-nums">
-                    {subtotal.toLocaleString()} {offer.currency === 'CZK' ? 'Kč' : offer.currency}
+                    {priceDisplay.format(subtotal)} {offer.currency === 'CZK' ? 'Kč' : offer.currency}
                   </span>
                 </div>
               </div>
@@ -2832,7 +2826,7 @@ export default function App() {
                               ) : (
                                 <>
                                   <td className="px-3 py-1.5 text-slate-900 font-medium">{p.title}</td>
-                                  <td className="px-3 py-1.5 text-slate-500">{p.price} {offer.currency}</td>
+                                  <td className="px-3 py-1.5 text-slate-500">{priceDisplay.format(p.price)} {offer.currency}</td>
                                   <td className="px-3 py-1.5 text-slate-500">{p.weight} kg</td>
                                 </>
                               )}
