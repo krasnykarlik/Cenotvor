@@ -489,8 +489,8 @@ export default function App() {
 
       switch (key) {
         case 'date':
-          valA = a.createdAt?.seconds || a.updatedAt?.seconds || 0;
-          valB = b.createdAt?.seconds || b.updatedAt?.seconds || 0;
+          valA = a.createdAtMs ?? -Infinity;
+          valB = b.createdAtMs ?? -Infinity;
           break;
         case 'client':
           valA = (a.client?.name || '').toLowerCase();
@@ -1711,7 +1711,7 @@ export default function App() {
                             >
                               <td className="px-6 py-4 cursor-pointer" onClick={handleRowClick}>
                                 <span className="text-xs text-slate-500 font-medium">
-                                  {new Date(o.createdAt?.seconds * 1000 || o.updatedAt?.seconds * 1000 || Date.now()).toLocaleDateString('cs-CZ')}
+                                  {o.createdAtMs == null ? '—' : new Date(o.createdAtMs).toLocaleDateString('cs-CZ')}
                                 </span>
                               </td>
                               <td className="px-6 py-4 cursor-pointer" onClick={handleRowClick}>

@@ -6,6 +6,14 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 export const supabase = createClient(supabaseUrl || '', supabaseAnonKey || '');
 
+function readOffer(row: { full_data: any; created_at: string | null }) {
+  const savedTime = Date.parse(row.created_at ?? '');
+  const legacySeconds = row.full_data?.createdAt?.seconds;
+  const createdAtMs = Number.isFinite(savedTime) ? savedTime
+    : Number.isFinite(legacySeconds) ? legacySeconds * 1000 : null;
+  return { ...row.full_data, createdAtMs };
+}
+
 export function useSupabase() {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -46,7 +54,7 @@ export function useSupabase() {
     }
     
     if (!error && data) {
-      setOffers(data.map(row => row.full_data));
+      setOffers(data.map(readOffer));
     }
   };
 
@@ -61,13 +69,13 @@ export function useSupabase() {
     await supabase.auth.signOut();
   };
 
-  const saveOffer = async (offer: any) => {
+  const saveOffer = async ({ createdAtMs, ...offer }: any) => {
     if (!user) return;
     
     setOffers(prev => {
       const exists = prev.find(o => o.id === offer.id);
-      if (exists) return prev.map(o => o.id === offer.id ? offer : o);
-      return [offer, ...prev];
+      if (exists) return prev.map(o => o.id === offer.id ? { ...offer, createdAtMs: o.createdAtMs } : o);
+      return [{ ...offer, createdAtMs: createdAtMs ?? null }, ...prev];
     });
 
     const { error } = await supabase.from('offers').upsert({
