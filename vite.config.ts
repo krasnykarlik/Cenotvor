@@ -3,23 +3,24 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig, loadEnv} from 'vite';
 
-export default defineConfig(({mode}) => {
+export default defineConfig(({command, mode}) => {
   const env = loadEnv(mode, '.', '');
+  if (command === 'build' && mode === 'production' && (!env.VITE_SUPABASE_URL?.trim() || !env.VITE_SUPABASE_ANON_KEY?.trim())) {
+    throw new Error('Pro produkční sestavení nastavte VITE_SUPABASE_URL a VITE_SUPABASE_ANON_KEY.');
+  }
   return {
     plugins: [react(), tailwindcss()],
-    base: '/Cenotvor/', // <-- ZDE JE TEN PŘIDANÝ ŘÁDEK
-    define: {
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-    },
+    base: '/Cenotvor/',
+    ...(mode === 'prototype' ? {
+      define: {
+        'import.meta.env.VITE_SUPABASE_URL': 'undefined',
+        'import.meta.env.VITE_SUPABASE_ANON_KEY': 'undefined',
+      },
+    } : {}),
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
-    },
-    server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
-      hmr: process.env.DISABLE_HMR !== 'true',
     },
   };
 });

@@ -57,17 +57,707 @@
   }
 }
 
-@media print {
-  body {
-    background: transparent !important;
-    margin: 0 !important;
-    padding: 0 !important;
+.handover-list {
+  container: handover-list / inline-size;
+}
+
+.handover-list-table {
+  table-layout: fixed;
+}
+
+.handover-list-table th,
+.handover-list-table td {
+  padding: 1rem 0.65rem;
+  overflow-wrap: anywhere;
+}
+
+.handover-list-table th.handover-list-date { width: 6.25rem; }
+.handover-list-table th.handover-list-client { width: 14%; }
+.handover-list-table th.handover-list-number { width: 7.5rem; }
+.handover-list-table th.handover-list-link { width: 6.75rem; }
+.handover-list-table th.handover-list-status { width: 4rem; }
+.handover-list-table th.handover-list-actions { width: 12.5rem; }
+
+.handover-list-table thead th:first-child { border-top-left-radius: 0.75rem; }
+.handover-list-table thead th:last-child { border-top-right-radius: 0.75rem; }
+
+.handover-list-label {
+  display: none;
+}
+
+@container handover-list (width < 900px) {
+  .handover-list-table,
+  .handover-list-table > tbody {
+    display: block;
   }
-  
-  /* Hide the UI, only show the print container */
-  #root {
+
+  .handover-list-table > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .handover-list-table > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    padding: 1rem;
+  }
+
+  .handover-list-table td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+  }
+
+  .handover-list-title,
+  .handover-list-actions {
+    grid-column: 1 / -1;
+  }
+
+  .handover-list-label {
+    display: block;
+    margin-bottom: 0.2rem;
+    color: #64748b;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  .handover-list-buttons {
+    justify-content: flex-start;
+  }
+}
+
+.handover-preview-workspace {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  overflow: auto;
+  padding: 24px;
+  background: #f8fafc;
+}
+
+.handover-export-preview {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  box-sizing: border-box !important;
+  width: 210mm !important;
+  min-width: 210mm !important;
+  max-width: none !important;
+  min-height: 297mm !important;
+  height: auto !important;
+  padding: 7mm !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #111827 !important;
+  font-size: 9pt !important;
+  line-height: 1.18 !important;
+}
+
+.handover-preview-source {
+  position: fixed !important;
+  top: 0;
+  left: -220mm;
+}
+
+.handover-preview-page {
+  display: block;
+  flex: none;
+  width: min(100%, 210mm);
+  height: auto;
+  box-shadow: 0 1px 4px rgb(15 23 42 / 15%);
+}
+
+.handover-export-preview .no-print {
+  display: none !important;
+}
+
+.handover-point,
+.handover-closing-block,
+.handover-signature-fields,
+.handover-export-preview section {
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+}
+
+.handover-point {
+  display: flow-root;
+}
+
+.handover-sheet:not([data-pdf-content]) > .handover-point ~ .handover-point {
+  margin-top: 4mm;
+}
+
+.handover-sheet:not([data-pdf-content]) > .handover-point > :last-child {
+  margin-bottom: 0;
+}
+
+.handover-export-preview .handover-point > :last-child {
+  margin-bottom: 0 !important;
+}
+
+.handover-signature-fields {
+  margin-top: 18mm !important;
+}
+
+.handover-sheet textarea.handover-party-value {
+  height: auto;
+  min-height: 1.2em;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  resize: none;
+}
+
+.handover-point .handover-parties-grid {
+  margin-top: 3mm;
+}
+
+.handover-point .handover-inline-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1mm;
+  width: 100%;
+  min-width: 0;
+}
+
+.handover-point .handover-field-value {
+  display: block;
+  flex: 1 1 50%;
+  width: auto;
+  min-width: 0;
+  max-width: 50%;
+  padding: 0 0 1mm;
+  border: 0;
+  border-bottom: 0.25mm solid #94a3b8;
+  background: transparent;
+  box-shadow: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.handover-point .handover-value-empty {
+  border-bottom: 0.25mm solid #94a3b8 !important;
+}
+
+.handover-point .handover-work-description-label {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  overflow: visible;
+}
+
+.handover-point .handover-work-description {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 8mm;
+  field-sizing: content;
+  overflow: visible;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.handover-point .handover-place-date {
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+  margin-bottom: 0;
+}
+
+.handover-point .handover-halves .handover-field-value {
+  flex: 0 0 50%;
+  max-width: 50%;
+}
+
+.handover-point .handover-choice {
+  display: grid;
+  grid-template-columns: 4.2mm minmax(0, 1fr);
+  align-items: start;
+  column-gap: 2mm;
+  line-height: 1.4;
+}
+
+.handover-choice-square {
+  box-sizing: border-box;
+  width: 4.2mm;
+  height: 4.2mm;
+  border: 0.35mm solid #334155;
+}
+
+.handover-choice-text {
+  min-width: 0;
+}
+
+.handover-choice + .handover-choice {
+  margin-top: 1mm;
+}
+
+.handover-point-2 > .handover-inline-field {
+  margin: 0 0 1.5mm !important;
+  gap: 0 1mm !important;
+}
+
+.handover-point-2 .handover-work-description-label {
+  margin: 0 !important;
+}
+
+.handover-point-2 .handover-work-description {
+  margin-top: 1.5mm !important;
+  padding: 2mm !important;
+}
+
+.handover-sheet:not(.handover-export-preview) > .handover-point > h2 {
+  margin-bottom: 1.5mm;
+}
+
+.handover-sheet:not(.handover-export-preview) > .handover-point-1 > h2 {
+  margin-bottom: 3.5mm;
+}
+
+.handover-sheet:not(.handover-export-preview) .handover-parties-grid {
+  margin-top: 0;
+}
+
+.handover-sheet:not(.handover-export-preview) .handover-party-table :is(th, td) {
+  padding: 0.9mm 1.5mm;
+  line-height: 1.2;
+}
+
+.handover-sheet:not(.handover-export-preview) .handover-point-2 > .handover-inline-field {
+  margin-bottom: 0.5mm !important;
+}
+
+.handover-sheet:not(.handover-export-preview) .handover-field-value {
+  padding-bottom: 0;
+}
+
+.handover-sheet:not(.handover-export-preview) .handover-place-date {
+  gap: 0.5mm;
+}
+
+.handover-sheet:not(.handover-export-preview) .handover-work-description {
+  margin-top: 2.8mm !important;
+  padding: 1.5mm 2mm !important;
+}
+
+.handover-sheet:not(.handover-export-preview) .handover-point-4 > p {
+  margin-bottom: 3.3mm;
+}
+
+.handover-sheet:not(.handover-export-preview) .handover-point-5 > p {
+  margin-bottom: 0;
+}
+
+.handover-sheet:not(.handover-export-preview) .handover-signature-fields {
+  margin-top: 9mm !important;
+}
+
+.handover-party-table {
+  table-layout: fixed;
+  border: 0.25mm solid #cbd5e1;
+  color: #111827;
+  font-size: inherit;
+  line-height: 1.2;
+}
+
+.handover-party-table th,
+.handover-party-table td {
+  border: 0.25mm solid #cbd5e1;
+  padding: 1.2mm 1.5mm;
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.handover-party-table thead th {
+  background: #f8fafc;
+  font-weight: 700;
+}
+
+.handover-party-table tbody th[scope="row"] {
+  width: 36%;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.handover-party-table td {
+  width: 64%;
+}
+
+.handover-party-table td .handover-party-value,
+.handover-party-table td .handover-party-address {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 4mm;
+  margin: 0;
+  padding: 0 0.5mm;
+  border: 0;
+  border-bottom: 0.25mm solid #94a3b8;
+  border-radius: 0;
+  background: transparent;
+  color: #111827;
+  box-shadow: none;
+  font: inherit;
+  line-height: 1.2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  resize: none;
+}
+
+.handover-party-table td textarea.handover-party-value,
+.handover-party-table td textarea.handover-party-address {
+  field-sizing: content;
+  max-height: none;
+  overflow: hidden;
+}
+
+.handover-party-table td .handover-party-address {
+  min-height: 8mm;
+}
+
+.handover-party-table td .handover-party-value,
+.handover-party-table td .handover-party-address {
+  border: 0;
+}
+
+.handover-party-table-wrap {
+  min-width: 0;
+  width: 100%;
+}
+
+.handover-party-table tbody tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.handover-export-preview .handover-party-table td .handover-party-value,
+.handover-export-preview .handover-party-table td .handover-party-address {
+  border: 0 !important;
+  border-bottom: 0 !important;
+  padding: 0 !important;
+  pointer-events: none;
+}
+
+.handover-export-preview .handover-point-2 > .handover-inline-field {
+  margin-bottom: 1.5mm !important;
+}
+
+.handover-export-preview .handover-point > h2 {
+  margin: 0 0 1.5mm !important;
+}
+
+.handover-export-preview .handover-point-1 > h2 {
+  margin-bottom: 2.9mm !important;
+}
+
+.handover-export-preview .handover-party-table th,
+.handover-export-preview .handover-party-table td {
+  vertical-align: middle !important;
+}
+
+.handover-ares-row {
+  display: flex;
+  align-items: center;
+  gap: 1mm;
+  width: 100%;
+}
+
+.handover-ares-row input {
+  min-width: 0;
+  flex: 1;
+  padding: 1mm 1.5mm;
+  border: 0.25mm solid #cbd5e1;
+  border-radius: 1mm;
+  font-size: 8pt;
+}
+
+.handover-ares-row button {
+  padding: 1mm 1.5mm;
+  border-radius: 1mm;
+  background: #2563eb;
+  color: white;
+  font-size: 8pt;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.handover-annex {
+  display: flow-root;
+  padding-bottom: 3mm;
+}
+
+.handover-annex-header {
+  padding-bottom: 2mm;
+  margin-bottom: 3mm;
+  border-bottom: 0.25mm solid #cbd5e1;
+}
+
+.handover-export-preview .handover-annex-header h1 {
+  font-size: 13pt !important;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+.handover-annex-list {
+  display: flow-root;
+}
+
+.handover-export-preview .handover-annex-list-title {
+  margin-top: 0 !important;
+  margin-bottom: 3mm !important;
+  font-weight: 700;
+}
+
+.handover-annex-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.handover-annex-table thead {
+  background: #f8fafc;
+}
+
+.handover-annex-table thead th:first-child {
+  width: 10mm;
+}
+
+.handover-annex-table thead th:last-child {
+  width: 35mm;
+}
+
+.handover-annex-table th,
+.handover-annex-table td {
+  border: 0.25mm solid #64748b;
+  padding: 0.9mm 1.5mm;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.handover-annex-table tbody th {
+  font-weight: 400;
+}
+
+.handover-export-preview h1 {
+  margin: 0 0 2mm !important;
+  font-size: 17pt !important;
+  line-height: 1.1 !important;
+}
+
+.handover-export-preview h2 {
+  margin: 4mm 0 1.5mm !important;
+  font-size: 10.5pt !important;
+  line-height: 1.1 !important;
+}
+
+.handover-export-preview section {
+  padding: 1.5mm !important;
+}
+
+.handover-export-preview section > * + * {
+  margin-top: 0.5mm !important;
+}
+
+.handover-export-preview section label {
+  margin-bottom: 0.5mm !important;
+}
+
+.handover-export-preview .handover-parties-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  gap: 2mm !important;
+  margin-top: 3mm !important;
+}
+
+.handover-export-preview .handover-inline-field {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: baseline !important;
+  gap: 0 1mm !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.handover-export-preview .handover-field-value {
+  display: block !important;
+  flex: 1 1 50% !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 50% !important;
+  padding: 0 0 1mm !important;
+  border: 0 !important;
+  border-bottom: 0.25mm solid #94a3b8 !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+}
+
+.handover-export-preview .handover-halves .handover-field-value {
+  flex: 0 0 50% !important;
+  max-width: 50% !important;
+}
+
+.handover-export-preview .handover-work-description-label {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+
+.handover-export-preview .handover-work-description {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 8mm !important;
+  field-sizing: content !important;
+  overflow: visible !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+}
+
+.handover-export-preview .handover-party-identifiers {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  gap: 0.5mm !important;
+}
+
+.handover-export-preview textarea.handover-party-value {
+  field-sizing: content !important;
+  min-height: 1.2em !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+}
+
+.handover-export-preview input,
+.handover-export-preview textarea {
+  padding: 0 1mm 1mm !important;
+  border: 0 !important;
+  border-bottom: 0.25mm solid #94a3b8 !important;
+  border-radius: 0 !important;
+  color: #111827 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 9pt !important;
+  line-height: 1.15 !important;
+  pointer-events: none !important;
+}
+
+.handover-export-preview .handover-point .handover-value-empty {
+  border-bottom: 0.25mm solid #94a3b8 !important;
+}
+
+.handover-export-preview .handover-point .handover-value-filled {
+  border: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+.handover-export-preview input:not([type="radio"]):not([type="checkbox"]) {
+  min-height: 6mm;
+}
+
+.handover-export-preview input[type="date"]::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.handover-export-preview .handover-work-description {
+  padding: 1.5mm 2mm 2.5mm !important;
+  border: 0.25mm solid #cbd5e1 !important;
+}
+
+.handover-export-preview textarea {
+  overflow: hidden !important;
+  resize: none !important;
+}
+
+.handover-export-preview label,
+.handover-export-preview p {
+  margin-bottom: 1.5mm !important;
+}
+
+@media (max-width: 1200px) {
+  .handover-preview-workspace {
+    padding: 12px;
+  }
+
+  .handover-export-preview .grid > * {
+    min-width: 0 !important;
+  }
+}
+
+.offer-document tr {
+  break-inside: avoid;
+}
+
+.offer-document :is(th, td) {
+  vertical-align: middle;
+}
+
+.offer-document .offer-party-table tbody td {
+  vertical-align: top;
+}
+
+.offer-document .offer-party-table .offer-party-logo {
+  vertical-align: middle;
+}
+
+.cenotvor-print-pages {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  body:has(> .cenotvor-print-pages) {
+    margin: 0;
+    padding: 0;
+    background: white;
+  }
+
+  body:has(> .cenotvor-print-pages) > :not(.cenotvor-print-pages) {
     display: none !important;
   }
-  
-  /* We will dynamically swap the exact element we want to print in the DOM, so it will be the only thing left */
+
+  .cenotvor-print-pages {
+    display: block;
+  }
+
+  .cenotvor-print-pages img {
+    display: block;
+    width: 100%;
+    max-height: 296.5mm;
+    object-fit: contain;
+    object-position: top center;
+    break-inside: avoid;
+  }
+
+  .cenotvor-print-pages img + img {
+    break-before: page;
+  }
 }
